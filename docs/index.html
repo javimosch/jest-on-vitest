@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>jest-on-vitest: run your jest suite on vitest</title>
+<meta name="description" content="Run an existing jest suite on vitest without editing the tests or the jest config. Experimental.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="jest-on-vitest: run your jest suite on vitest">
+<meta property="og:description" content="Move to vitest without editing the tests or the jest config. Experimental.">
+<meta property="og:url" content="https://javimosch.github.io/jest-on-vitest/">
+<meta property="og:image" content="https://javimosch.github.io/jest-on-vitest/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+:root{--bg:#fff;--fg:#16181d;--mut:#5b6275;--card:#f4f5f8;--line:#e1e4ec;--acc:#4d7c0f}
+@media (prefers-color-scheme:dark){:root{--bg:#101216;--fg:#e6e8ee;--mut:#98a0b3;--card:#181b22;--line:#272b36;--acc:#9be22d}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:760px;margin:0 auto;padding:0 20px 80px}
+header{text-align:center;padding:56px 0 24px}
+h1{font-size:clamp(2rem,7vw,3rem);margin:14px 0 6px;letter-spacing:-.02em}
+h2{margin-top:44px;font-size:1.35rem}
+p.lead{color:var(--mut);font-size:1.15rem;margin:0 auto;max-width:34em}
+a{color:var(--acc)}
+.badge{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:2px 12px;font-size:.85rem;color:var(--mut)}
+.btn{display:inline-block;margin:20px 6px 0;padding:9px 18px;border-radius:8px;border:1px solid var(--line);text-decoration:none;color:var(--fg)}
+.btn.main{background:var(--acc);border-color:var(--acc);color:var(--bg);font-weight:600}
+pre{background:#16181d;color:#e6e8ee;border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto;font-size:.9rem}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.93em}
+table{width:100%;border-collapse:collapse;font-size:.95rem}
+td{border-bottom:1px solid var(--line);padding:9px 6px;vertical-align:top}
+.note{background:var(--card);border-left:3px solid var(--acc);border-radius:6px;padding:12px 16px}
+footer{margin-top:56px;color:var(--mut);font-size:.9rem;text-align:center}
+</style>
+</head>
+<body>
+<main>
+<header>
+<img src="icon.svg" width="112" height="112" alt="">
+<h1>jest-on-vitest</h1>
+<p><span class="badge">v0.1.0 · experimental · MIT</span></p>
+<p class="lead">Run your existing jest suite on vitest without editing the tests or the jest config.</p>
+<a class="btn main" href="https://github.com/javimosch/jest-on-vitest">View on GitHub</a><a class="btn" href="#limits">Limits first</a>
+</header>
+
+<pre><code>npm i -D vitest@4 github:javimosch/jest-on-vitest
+npx jest-on-vitest</code></pre>
+<p>Add <code>jsdom</code> for jsdom tests, <code>@vitejs/plugin-vue</code> for Vue and <code>@vitest/coverage-v8</code> for <code>--coverage</code>.</p>
+
+<h2>What it does</h2>
+<p>It reads <code>jest.config.*</code>, builds the vitest config in memory and rewrites test code on the fly: <code>jest.mock</code> and <code>doMock</code> (hoisted as <code>vi.mock</code>), <code>requireActual</code>, <code>requireMock</code>, <code>require()</code>, <code>isolateModules</code> and automocks. Your files stay as they are, so removing the package takes you back to jest.</p>
+
+<h2>How far it gets</h2>
+<p>One private Vue 3 + TypeScript suite on jest 27: 347 test files, 3,260 tests (December 2026).</p>
+<table>
+<tr><td>Full suite: tests that pass under jest and also pass here</td><td><b>3,208 of 3,258</b> (98.5%), before the latest mock fixes</td></tr>
+<tr><td>5% of the files, latest version</td><td><b>144 of 144</b>, six runs in a row</td></tr>
+<tr><td>Same 5%, warm cache</td><td>6.5 to 7.4 s (jest 7.0 to 7.6 s)</td></tr>
+<tr><td>Same 5%, cold cache</td><td>about 15 s, roughly twice jest (measured before the latest mock fixes)</td></tr>
+</table>
+
+<h2 id="limits">Limits</h2>
+<div class="note">The full suite has <b>not</b> been timed with the current settings. An earlier version was about 4× slower than jest there. Memory use on large suites and coverage numbers are unchecked, and only one real suite has been tried.</div>
+<ul>
+<li>Module objects are read-only: tests that add properties to a required module fail.</li>
+<li>A helper that calls <code>require()</code> can become async.</li>
+<li><code>%p</code> in <code>it.each</code> titles is not formatted, so some test names differ.</li>
+<li><code>done</code> callbacks, <code>jest.createMockFromModule</code>, most jest CLI flags and custom babel transforms are not supported.</li>
+</ul>
+
+<footer>MIT · <a href="https://github.com/javimosch/jest-on-vitest">source</a> · same author: <a href="https://github.com/javimosch/matest">matest</a>, an experimental test runner</footer>
+</main>
+</body>
+</html>

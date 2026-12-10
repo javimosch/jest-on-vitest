@@ -1,0 +1,46 @@
+{
+  "name": "jest-on-vitest",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Run an existing jest suite on vitest without editing the tests (experimental)",
+  "type": "module",
+  "bin": {
+    "jest-on-vitest": "bin/cli.mjs"
+  },
+  "peerDependencies": {
+    "vitest": "^4",
+    "@babel/core": "^7",
+    "@vitejs/plugin-vue": ">=5",
+    "jsdom": "*",
+    "@vitest/coverage-v8": "^4"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/javimosch/jest-on-vitest.git"
+  },
+  "homepage": "https://javimosch.github.io/jest-on-vitest/",
+  "files": [
+    "bin",
+    "src"
+  ],
+  "keywords": [
+    "jest",
+    "vitest",
+    "migration"
+  ],
+  "peerDependenciesMeta": {
+    "@vitejs/plugin-vue": {
+      "optional": true
+    },
+    "jsdom": {
+      "optional": true
+    },
+    "@vitest/coverage-v8": {
+      "optional": true
+    },
+    "@babel/core": {
+      "optional": true
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "jest-on-vitest-example",
+  "private": true,
+  "jest": { "moduleNameMapper": { "^@/(.*)$": "<rootDir>/src/$1" }, "testMatch": ["<rootDir>/test/**/*.test.js"] },
+  "devDependencies": { "@babel/core": "^7", "@babel/preset-env": "^7", "babel-jest": "^29", "jest": "^29", "vitest": "^4" }
+}
