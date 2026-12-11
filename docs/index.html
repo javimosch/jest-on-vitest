@@ -62,7 +62,7 @@ npx jest-on-vitest</code></pre>
 </table>
 
 <h2 id="limits">Limits</h2>
-<div class="note">The full suite has <b>not</b> been timed with the current settings. An earlier version was about 4× slower than jest there. Memory use on large suites and coverage numbers are unchecked, and only one real suite has been tried.</div>
+<div class="note"><b>The full suite does not currently finish.</b> With the current settings it was still running after 15 minutes, three runs out of three, on a 6-core, 8 GB container where jest takes 63 to 92 s. Memory use (7.8 GB, at the limit) is the likely cause. The speed figures above hold for a small subset only.</div>
 <ul>
 <li>Module objects are read-only: tests that add properties to a required module fail.</li>
 <li>A helper that calls <code>require()</code> can become async.</li>

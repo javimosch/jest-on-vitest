@@ -25,10 +25,10 @@ Measured on one private Vue 3 + TypeScript suite on jest 27 (347 test files, 3,2
 | same 5%, time with a warm cache | 6.5 to 7.4 s (jest: 7.0 to 7.6 s) |
 | same 5%, cold cache | about 15 s, roughly twice jest (measured before the latest mock fixes) |
 
-**Not measured:** the full suite with the current settings. An earlier version (vitest's default `forks` pool) was about
-4x slower than jest on the full suite; the current one uses `vmForks` and a module cache, which fixed it on the subset
-only. `vmForks` memory use on large suites is also unchecked. Coverage numbers have not been compared with jest's.
-Only one real suite has been tried. Expect to hit something on yours.
+**The full suite does not currently finish.** With the current settings (`vmForks`) the 347-file suite was still running
+after 15 minutes, in three runs out of three, on a 6-core container with 8 GB where jest takes 63 to 92 s. Memory peaked at
+about 7.8 GB, at the container's limit, which is the likely cause but not confirmed. The speed figures above hold for the
+small subset only. Only one real suite has been tried. Expect to hit something on yours.
 
 ## Known gaps
 
