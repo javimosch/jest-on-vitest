@@ -3,6 +3,7 @@ import { createRequire } from 'node:module'
 import { createHash } from 'node:crypto'
 import { pathToFileURL, fileURLToPath } from 'node:url'
 import path from 'node:path'
+import os from 'node:os'
 import fs from 'node:fs'
 import { translate } from './config.mjs'
 import { jestTransform } from './transform.mjs'
@@ -44,6 +45,9 @@ export async function run(argv) {
     // vm workers keep externalized packages and the compiled transforms warm: about as fast as jest, where the
     // default forks pool was 1.5x to 4x slower on a real suite
     pool: 'vmForks',
+    // vitest's default is total memory / workers for each worker's heap alone: on 8 GB a large suite filled the
+    // machine and never finished. A third of that recycles workers in time.
+    vmMemoryLimit: 1 / (3 * Math.max(os.availableParallelism() - 1, 1)),
     experimental: { fsModuleCache: true, fsModuleCachePath: path.join(root, 'node_modules', '.cache', 'jest-on-vitest', selfHash()) }, config: false, watch: false, run: true,
     coverage: { ...test.coverage, enabled: !!wantCoverage },
   }, { configFile: false, plugins, server: { fs: { strict: false } }, resolve: { alias, extensions: ['.mjs', '.js', '.ts', '.jsx', '.tsx', '.json', '.vue'] } })
