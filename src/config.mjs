@@ -21,7 +21,7 @@ export function translate(jest, root, shim) {
     alias,
     test: {
       globals: true,
-      env: { JOV_PROJECT_IDS: JSON.stringify(Object.entries(jest.moduleNameMapper || {}).filter(([, to]) => String(to).includes('<rootDir>/')).map(([key]) => key)) },
+      env: { JOV_ALIASES: JSON.stringify(Object.entries(jest.moduleNameMapper || {}).map(([key, to]) => [key, sub(Array.isArray(to) ? to[0] : to)])), JOV_PROJECT_IDS: JSON.stringify(Object.entries(jest.moduleNameMapper || {}).filter(([, to]) => String(to).includes('<rootDir>/')).map(([key]) => key)) },
       environment: env,
       environmentOptions: env === 'jsdom' ? { jsdom: { url: jest.testEnvironmentOptions?.url || 'http://localhost/' } } : undefined,
       include, exclude,

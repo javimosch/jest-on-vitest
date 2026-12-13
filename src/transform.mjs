@@ -82,8 +82,23 @@ export function jestTransform(req) {
           // on exit, so that a factory is already async when it is wrapped
           exit(p) {
             const { callee, arguments: args } = p.node
+            if (t.isMemberExpression(callee) && t.isIdentifier(callee.object, { name: 'require' }) && t.isIdentifier(callee.property, { name: 'resolve' }) && !p.scope.hasBinding('require') && args.length === 1) {
+              p.replaceWith(t.logicalExpression('||', t.callExpression(t.identifier('__jov_resolve'), [t.cloneNode(args[0])]), p.node)); p.skip()
+              return
+            }
+            // jest's done callback: vitest only has promises
+            const cb = args.at(-1)
+            if (t.isIdentifier(callee) && /^(it|test|fit|beforeEach|beforeAll|afterEach|afterAll)$/.test(callee.name) && cb && (t.isArrowFunctionExpression(cb) || t.isFunctionExpression(cb)) && cb.params.length === 1 && t.isIdentifier(cb.params[0])) {
+              const fin = t.identifier('__ok'), fail = t.identifier('__fail')
+              const done = t.arrowFunctionExpression([t.identifier('e')], t.conditionalExpression(t.identifier('e'), t.callExpression(fail, [t.identifier('e')]), t.callExpression(fin, [])))
+              const run = t.callExpression(t.arrowFunctionExpression(cb.params, cb.body, cb.async), [done])
+              p.node.arguments[p.node.arguments.length - 1] = t.arrowFunctionExpression([], t.newExpression(t.identifier('Promise'), [t.arrowFunctionExpression([fin, fail], run)]))
+              p.skip()
+              return
+            }
             if (isJest(callee, 'mock') || isJest(callee, 'doMock')) {
-              const name = isJest(callee, 'mock') ? 'mock' : 'doMock'
+              // jest hoists a nested jest.mock within its block only, so imports at the top keep the real module
+              const name = isJest(callee, 'mock') && !p.getFunctionParent() ? 'mock' : 'doMock'
               const a = [args[0]]
               if (args[1]) a.push(wrapFactory(args[1]))
               // no factory (automock or __mocks__): give it one, so that it is built once as well
@@ -101,7 +116,7 @@ export function jestTransform(req) {
             }
             const resets = /jest\.(resetModules|isolateModules|doMock)/.test(this.file.code)
             let loader = null
-            if (isJest(callee, 'requireActual')) loader = viCall('importActual', [args[0]])
+            if (isJest(callee, 'requireActual')) loader = t.callExpression(t.identifier('__jov_req'), [t.cloneNode(args[0]), t.awaitExpression(viCall('importActual', [args[0]]))])
             else if (t.isIdentifier(callee, { name: 'require' }) && !p.scope.hasBinding('require') && args.length === 1) {
               const load = t.callExpression(t.identifier('__jov_req'), [t.cloneNode(args[0]), t.awaitExpression(t.importExpression(t.cloneNode(args[0])))])
               if (hoist(p, args[0], load, resets)) return
@@ -109,20 +124,31 @@ export function jestTransform(req) {
               return
             }
             if (isJest(callee, 'requireMock')) loader = t.importExpression(args[0])
-            if (loader && hoist(p, args[0], t.awaitExpression(loader), resets)) return
-            if (loader) { asyncUp(p); p.replaceWith(t.awaitExpression(loader)); p.skip() }
+            const value = loader && (isJest(callee, 'requireActual') ? loader : t.awaitExpression(loader))
+            if (value && hoist(p, args[0], value, resets)) return
+            if (value) { asyncUp(p); p.replaceWith(value); p.skip() }
           },
         },
       },
     }
   }
 
+  // many jest setups rewrite import.meta.env to process.env with babel, and tests then set process.env: ask the
+  // project's own babel config whether it does
+  let envRewrite
+  const rewritesEnv = () => (envRewrite ??= babel
+    .transformAsync('x = import.meta.env.JOV_PROBE', { filename: path.join(process.cwd(), 'jov-probe.js'), cwd: process.cwd(), envName: 'test' })
+    .then((out) => /process\.env\.JOV_PROBE/.test(out.code), () => false))
+
   return {
     name: 'jest-on-vitest',
     enforce: 'pre',
-    async transform(code, id) {
+    async transform(source, id) {
       const file = id.split('?')[0]
-      if (!isTest(file) || !/\.[jt]sx?$/.test(file) || !/\bjest\.|\brequire\(/.test(code)) return null
+      let code = source
+      if (/\.[jt]sx?$/.test(file) && !file.includes('/node_modules/') && code.includes('import.meta.env.') && (await rewritesEnv())) code = code.replace(/\bimport\.meta\.env\.(?=[A-Za-z_$])/g, 'process.env.')
+      const changed = code === source ? null : { code, map: null }
+      if (!isTest(file) || !/\.[jt]sx?$/.test(file) || !/\bjest\.|\brequire(\.resolve)?\(|\b(it|test|beforeEach|beforeAll|afterEach|afterAll)\(/.test(code)) return changed
       // project modules mocked without a factory and without a __mocks__ file are automocked once (see __jov_once)
       const automock = new Set()
       for (const [, spec] of code.matchAll(/jest\.mock\(\s*['"]([^'"]+)['"]\s*,?\s*\)/g)) {
