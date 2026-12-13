@@ -18,7 +18,14 @@ globalThis.__jov_once = (factory) => {
   let made, value
   return () => (made === registry ? value : ((made = registry), (value = factory())))
 }
-const resetModules = () => (registry++, vi.resetModules(), jest)
+// vitest keeps mocked modules across resetModules; jest builds fresh ones
+const resetMocked = () => {
+  for (const mock of globalThis.__vitest_mocker__?.getMockerRegistry?.().registryById?.values() || []) if (mock.type === 'manual') mock.cache = undefined
+  for (const [id, node] of globalThis.__vitest_worker__?.evaluatedModules?.idToModuleMap || []) {
+    if (id.startsWith('mock:')) Object.assign(node, { promise: undefined, exports: undefined, evaluated: false, mockedExports: undefined })
+  }
+}
+const resetModules = () => (registry++, vi.resetModules(), resetMocked(), jest)
 
 const own = {
   resetModules,
@@ -71,4 +78,5 @@ globalThis.__jov_resolve = (id) => {
   const base = hit[1].replace(/\$(\d+)/g, (_, n) => found[n] ?? '')
   return ['', '.js', '.ts', '.jsx', '.tsx', '.json', '.vue', '/index.js', '/index.ts'].map((x) => base + x).find((f) => fs.existsSync(f) && fs.statSync(f).isFile()) || null
 }
-globalThis.__jov_isolate = async (fn) => { resetModules(); await fn(); resetModules() }
+// jest's isolateModules loads modules afresh but reuses the mocks that already exist
+globalThis.__jov_isolate = async (fn) => { vi.resetModules(); await fn(); vi.resetModules() }

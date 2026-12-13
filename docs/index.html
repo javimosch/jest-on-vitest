@@ -55,19 +55,19 @@ npx jest-on-vitest</code></pre>
 <h2>How far it gets</h2>
 <p>One private Vue 3 + TypeScript suite on jest 27: 347 test files, 3,260 tests (December 2026).</p>
 <table>
-<tr><td>Full suite, 3,260 tests: passing under jest / here</td><td><b>3,250</b> / <b>3,242</b></td></tr>
+<tr><td>Full suite, 3,260 tests: passing under jest / here</td><td><b>3,250</b> / <b>3,245 to 3,248</b></td></tr>
 <tr><td>5% of the files, latest version</td><td><b>144 of 144</b>, six runs in a row</td></tr>
 <tr><td>Same 5%, warm cache</td><td>6.5 to 7.4 s (jest 7.0 to 7.6 s)</td></tr>
 <tr><td>Same 5%, cold cache</td><td>about 15 s, roughly twice jest (measured before the latest mock fixes)</td></tr>
 </table>
 
 <h2 id="limits">Limits</h2>
-<div class="note"><b>The full suite finishes, but slower than jest and not with identical results.</b> 347 files take 164 s warm and 175 s cold, where jest took 94 s on the same 6-core, 8 GB container (shared host, rough times). 8 to 10 tests fail here that pass under jest, not all the same from run to run. An earlier run had a mock that did not apply, failing 31 tests in one file. The speed figures above hold for a small subset only.</div>
+<div class="note"><b>The full suite finishes, but much slower than jest and not with identical results.</b> On an idle 6-core, 8 GB container 347 files take 83 to 90 s where jest takes 24 to 28 s, about 3 times slower. 2 to 5 tests fail here that pass under jest, not all the same from run to run. An earlier run had a mock that did not apply, failing 31 tests in one file. The speed figures above hold for a small subset only.</div>
 <ul>
 <li><code>require()</code> returns a writable view of a module, but code that imports it does not see added properties.</li>
 <li>A helper that calls <code>require()</code> can become async.</li>
 <li><code>%p</code> in <code>it.each</code> titles is not formatted, so some test names differ.</li>
-<li>Custom babel transforms (except an <code>import.meta.env</code> rewrite), <code>jest.createMockFromModule</code> and most jest CLI flags are not supported.</li>
+<li>Custom babel transforms (except for <code>import.meta.env</code> and <code>import.meta.glob</code>), <code>jest.createMockFromModule</code> and most jest CLI flags are not supported.</li>
 </ul>
 
 <footer>MIT · <a href="https://github.com/javimosch/jest-on-vitest">source</a> · same author: <a href="https://github.com/javimosch/matest">matest</a>, an experimental test runner</footer>

@@ -140,13 +140,31 @@ export function jestTransform(req) {
     .transformAsync('x = import.meta.env.JOV_PROBE', { filename: path.join(process.cwd(), 'jov-probe.js'), cwd: process.cwd(), envName: 'test' })
     .then((out) => /process\.env\.JOV_PROBE/.test(out.code), () => false))
 
+  // likewise for import.meta.glob, which jest cannot run: projects stub it with babel. Use the same stub.
+  let globStub
+  const stubbedGlob = () => (globStub ??= babel
+    .transformAsync('x = import.meta.glob("./jov-probe/*.js")', { filename: path.join(process.cwd(), 'jov-probe.js'), cwd: process.cwd(), envName: 'test' })
+    .then((out) => {
+      const value = /\bx = ([\s\S]*?);?\s*$/.exec(out.code)?.[1]
+      // only a self-contained expression will do
+      return value && !/import\.meta|\brequire\b|jov-probe|_interop/.test(value) ? '(' + value + ')' : null
+    }, () => null))
+
   return {
     name: 'jest-on-vitest',
     enforce: 'pre',
-    async transform(source, id) {
+    // order 'pre': ahead of vitest's own replacement of import.meta.env
+    transform: { order: 'pre', async handler(source, id) {
       const file = id.split('?')[0]
       let code = source
       if (/\.[jt]sx?$/.test(file) && !file.includes('/node_modules/') && code.includes('import.meta.env.') && (await rewritesEnv())) code = code.replace(/\bimport\.meta\.env\.(?=[A-Za-z_$])/g, 'process.env.')
+      // `globalThis.import.meta.env` is an ordinary object, which vitest's textual replacement would take for the real one
+      if (/\.[jt]sx?$/.test(file) && !file.includes('/node_modules/')) code = code.replace(/\.import\.meta\.env\b/g, '["import"].meta.env')
+      if (/\.[jt]sx?$/.test(file) && !file.includes('/node_modules/') && code.includes('import.meta.glob(')) {
+        const stub = await stubbedGlob()
+        // keep the line count, so that stack traces stay right
+        if (stub) code = code.replace(/\bimport\.meta\.glob\((?:[^()]|\([^()]*\))*\)/g, (call) => stub.replace(/\n/g, ' ') + '\n'.repeat(call.split('\n').length - 1))
+      }
       const changed = code === source ? null : { code, map: null }
       if (!isTest(file) || !/\.[jt]sx?$/.test(file) || !/\bjest\.|\brequire(\.resolve)?\(|\b(it|test|beforeEach|beforeAll|afterEach|afterAll)\(/.test(code)) return changed
       // project modules mocked without a factory and without a __mocks__ file are automocked once (see __jov_once)
@@ -162,6 +180,6 @@ export function jestTransform(req) {
         parserOpts: { plugins: ['typescript', 'jsx'], allowAwaitOutsideFunction: true },
       })
       return { code: out.code, map: out.map }
-    },
+    } },
   }
 }

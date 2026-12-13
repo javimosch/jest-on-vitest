@@ -50,6 +50,6 @@ export async function run(argv) {
     vmMemoryLimit: 1 / (3 * Math.max(os.availableParallelism() - 1, 1)),
     experimental: { fsModuleCache: true, fsModuleCachePath: path.join(root, 'node_modules', '.cache', 'jest-on-vitest', selfHash()) }, config: false, watch: false, run: true,
     coverage: { ...test.coverage, enabled: !!wantCoverage },
-  }, { configFile: false, plugins, server: { fs: { strict: false } }, resolve: { alias, extensions: ['.mjs', '.js', '.ts', '.jsx', '.tsx', '.json', '.vue'] } })
+  }, { configFile: false, envDir: false, plugins, server: { fs: { strict: false } }, resolve: { alias, extensions: ['.mjs', '.js', '.ts', '.jsx', '.tsx', '.json', '.vue'] } })
   await vitest?.close()
 }
